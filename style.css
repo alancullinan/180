@@ -42,8 +42,12 @@ h2 { font: 700 22px/1.2 var(--num); margin: 24px 0 10px; }
 .meta { color: var(--dim); font-size: 15px; }
 .row { display: flex; gap: 8px; }
 .row > * { flex: 1; min-height: 52px; }
-.players button { min-height: 52px; font-size: 18px; }
-.players b { font: 700 18px var(--num); margin-right: 8px; }
+.order { list-style: none; padding: 0; display: grid; gap: 8px; }
+.order li { display: flex; align-items: center; gap: 8px; min-height: 58px; padding: 0 8px 0 0; background: var(--panel); border-radius: 12px; overflow: hidden; }
+.order b { align-self: stretch; display: grid; place-items: center; width: 62px; flex: none; background: var(--c); color: #fff; font: 700 24px var(--num); }
+.order span { flex: 1; min-width: 0; padding-left: 6px; font: 600 24px/1.2 var(--num); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.order button { min-width: 46px; padding: 0; font-size: 19px; }
+.bench { margin-top: 8px; }
 .edit { display: flex; gap: 8px; margin-bottom: 8px; }
 input { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; min-height: 48px; padding: 0 12px; flex: 1; min-width: 0;
   -webkit-user-select: text; user-select: text; }
@@ -143,7 +147,6 @@ input { background: var(--panel); border: 1px solid var(--line); border-radius: 
 .feature .giant { font: 700 clamp(130px, 44vw, 230px)/.86 var(--num); text-align: center; }
 .feature p { text-align: center; margin: 12px 0 18px; font-size: 18px; }
 .feature .row > * { font-size: 19px; min-height: 56px; }
-.players button[aria-pressed=true] { background: var(--c); color: #fff; }
 
 .phone { padding: 0; gap: 0; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); }
 .hero { position: relative; display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: var(--top) var(--right) 12px var(--left); }

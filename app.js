@@ -11,10 +11,14 @@
   // ---------- Saved data (one store only) ----------
   let data = load();
   function load() {
-    const fresh = { players: [{ id: uid(), name: 'Player 1' }, { id: uid(), name: 'Player 2' }], picked: null, opts: {}, coach: true, current: null };
+    const fresh = { players: [{ id: uid(), name: 'Home' }, { id: uid(), name: 'Away' }], picked: null, opts: {}, coach: true, current: null };
     try {
       const d = JSON.parse(localStorage.getItem(KEY));
-      if (d && Array.isArray(d.players)) return Object.assign(fresh, d);
+      if (d && Array.isArray(d.players)) {
+        // The first placeholders had numbers, which clashed with the throwing order.
+        d.players.forEach((p) => { p.name = { 'Player 1': 'Home', 'Player 2': 'Away' }[p.name] || p.name; });
+        return Object.assign(fresh, d);
+      }
     } catch (e) { /* unreadable or blocked storage: start fresh */ }
     return fresh;
   }
@@ -45,6 +49,8 @@
   // One colour per player, in throwing order. All dark enough for white text.
   const COLOURS = ['#c8202b', '#0a7d4f', '#2257c9', '#b35600', '#7438c4', '#0a7480', '#b82a70', '#52616f'];
 
+  const ORDINAL = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
+
   function home() {
     const list = GAMES.filter((g) => g.id !== 'x01' && FILTERS.every(([k, , ok]) => !ui.filter[k] || ok(g)));
     const unfinished = state && !state.over;
@@ -64,20 +70,21 @@
 
   function setup() {
     const g = gameOf(ui.game), opts = optsFor(g), n = data.picked.length;
+    const bench = data.players.filter((p) => !data.picked.includes(p.id));
     const players = ui.editing
       ? data.players.map((p) => `<div class="edit"><input data-name="${p.id}" value="${esc(p.name)}" maxlength="16" aria-label="Player name">${btn('remove', 'Remove', { v: p.id, a: 'Remove ' + p.name })}</div>`).join('')
-      : `<div class="chips players">${data.players.map((p) => {
-        const i = data.picked.indexOf(p.id);
-        return btn('pick', (i >= 0 ? `<b>${i + 1}</b>` : '') + esc(p.name), { v: p.id, on: i >= 0, s: i >= 0 ? `--c:${COLOURS[i]}` : '' });
-      }).join('')}</div>`;
+      : `<ol class="order">${data.picked.map((id, i) => {
+        const name = data.players.find((p) => p.id === id).name;
+        return `<li style="--c:${COLOURS[i]}"><b>${ORDINAL[i]}</b><span>${esc(name)}</span>${i ? btn('up', '↑', { v: id, a: `Move ${name} up` }) : ''}${btn('pick', '✕', { v: id, a: `Leave ${name} out` })}</li>`;
+      }).join('')}</ol>${bench.length ? `<p class="note">Not playing. Tap to add</p><div class="chips bench">${bench.map((p) => btn('pick', '+ ' + esc(p.name), { v: p.id })).join('')}</div>` : ''}`;
     const why = n < g.min ? `Pick at least ${g.min} player${g.min > 1 ? 's' : ''}` : '';
     return `<div class="page"><div class="wrap">
       <div class="bar">${btn('go', 'Back', { v: 'home' })}<h1>${g.name}</h1>${btn('rules', 'How to play', { v: g.id, c: 'quiet' })}</div>
       ${g.opts.map((o) => `<h2>${o.label}</h2><div class="chips">${o.choices.map(([v, l], i) => btn('opt', l, { v: o.key + ':' + i, on: opts[o.key] === v })).join('')}</div>`).join('')}
-      <div class="bar" style="margin:24px 0 6px"><h2 style="flex:1;margin:0">Who's playing?</h2>${btn('edit', ui.editing ? 'Done' : 'Edit names', { c: 'quiet' })}</div>
+      <div class="bar" style="margin:24px 0 6px"><h2 style="flex:1;margin:0">Throwing order</h2>${btn('edit', ui.editing ? 'Done' : 'Edit names', { c: 'quiet' })}</div>
       ${players}
       <form class="edit" id="add" style="margin-top:12px"><input id="newname" maxlength="16" placeholder="New player" aria-label="New player name" autocomplete="off" autocapitalize="words"><button>Add</button></form>
-      <p class="note">${ui.err ? esc(ui.err) : 'Tap names in throwing order. Up to 8 players.'}</p>
+      <p class="note">${ui.err ? esc(ui.err) : 'Up to 8 players.'}</p>
       ${state && !state.over ? `<p class="note">Starting this replaces your unfinished ${esc(gameOf(state.game).name)} game.</p>` : ''}
       ${btn('start', why || 'Start', { c: 'go start', off: !!why })}
     </div></div>`;
@@ -319,6 +326,11 @@
       if (data.picked.includes(v)) data.picked = data.picked.filter((x) => x !== v);
       else if (data.picked.length >= 8) ui.err = 'Eight players is the most';
       else data.picked.push(v);
+      save();
+    },
+    up(v) {
+      const i = data.picked.indexOf(v);
+      if (i > 0) data.picked.splice(i - 1, 2, v, data.picked[i - 1]);
       save();
     },
     edit() { ui.editing = !ui.editing; },

@@ -53,25 +53,32 @@ const saved = (game, n, log) => ({ players: names.slice(0, n).map((name, i) => (
   let p;
   if (part('flows')) {
   p = await open(SIZES.phone);
-  await tap(p, 'setup', 'x01'); await tap(p, 'opt', 'start:0'); await tap(p, 'start');
+  await tap(p, 'setup', 'x01'); await tap(p, 'opt', 'start:0');
+  const order = () => p.locator('.order li span').allTextContents();
+  assert.deepEqual(await order(), ['Home', 'Away']);
+  await p.tap('.order [data-act=up]'); assert.deepEqual(await order(), ['Away', 'Home']);
+  await p.locator('.order [data-act=pick]').first().tap(); assert.deepEqual(await order(), ['Home']);
+  await p.tap('.bench button'); assert.deepEqual(await order(), ['Home', 'Away']);
+  step('setup: reorder, leave out and add players');
+  await tap(p, 'start');
   await tap(p, 'total', 180); await tap(p, 'digit', 4); await tap(p, 'digit', 1); await tap(p, 'enter');
   assert.deepEqual(await scores(p), ['121', '260']);
   assert.equal(await p.locator('.route').textContent(), 'Treble20Treble11Double14');
   await p.reload();
   assert.deepEqual(await scores(p), ['121', '260']);
   await tap(p, 'total', 121);
-  assert.match(await p.locator('.won h2').textContent(), /Player 1 wins/);
+  assert.match(await p.locator('.won h2').textContent(), /Home wins/);
   await tap(p, 'undo'); await tap(p, 'undo'); await tap(p, 'undo');
   assert.deepEqual(await scores(p), ['301', '301']);
   await tap(p, 'total', 180); await tap(p, 'total', 0); await tap(p, 'total', 121); await tap(p, 'again');
   assert.match(await p.locator('.rival').textContent(), /1 won/);
-  assert.equal(await p.locator('.hero .nm').textContent(), 'Player 2');
+  assert.equal(await p.locator('.hero .nm').textContent(), 'Away');
   assert.equal(await p.evaluate(() => Object.keys(localStorage).join()), '180:data');
   step('501/301: score, resume after reload, win, undo to the start, rematch');
 
   await tap(p, 'go', 'home'); await tap(p, 'setup', 'shanghai');
   await p.fill('#newname', '<b>Zed</b>'); await p.keyboard.press('Enter');
-  assert.equal(await p.locator('.players button').count(), 3);
+  assert.equal(await p.locator('.order li').count(), 3);
   await tap(p, 'start');
   for (const m of [1, 0, 0, 0, 0, 0]) await tap(p, 'dart', m);
   assert.equal(await p.locator('.tile.on .nm').textContent(), '<b>Zed</b>');
@@ -84,7 +91,7 @@ const saved = (game, n, log) => ({ players: names.slice(0, n).map((name, i) => (
   for (let i = 0; i < 3; i++) await tap(p, 'target', 0);
   assert.match(await p.locator('.say').textContent(), /killer/);
   await tap(p, 'target', 1); await tap(p, 'target', 2);
-  assert.match(await p.locator('.won h2').textContent(), /Player 1 wins/);
+  assert.match(await p.locator('.won h2').textContent(), /Home wins/);
   step('Killer: numbers, becoming a killer, knock-outs');
 
   await tap(p, 'go', 'home'); await tap(p, 'setup', 'cricket'); await tap(p, 'start');
@@ -137,6 +144,7 @@ const saved = (game, n, log) => ({ players: names.slice(0, n).map((name, i) => (
       if (k === 'mid') { await tap(p, 'digit', 8); await tap(p, 'digit', 5); }
       await p.waitForTimeout(400); await p.screenshot({ path: `${SHOTS}/x-${k}.png` });
     }
+    p = await open(SIZES.phone, { ...x(4, []), picked: ['p0', 'p2', 'p1'], current: null }); await tap(p, 'setup', 'x01'); await p.screenshot({ path: `${SHOTS}/order.png` });
     p = await open(SIZES.ipad); await p.screenshot({ path: `${SHOTS}/home-ipad.png` });
     p = await open(SIZES.phone, saved('x01', 2, [T(180), T(1), T(180), T(1), T(141)])); await p.screenshot({ path: `${SHOTS}/resume.png` });
   }
