@@ -19,7 +19,7 @@ const server = http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': TYPES[f.split('.').pop()], 'cache-control': 'max-age=600' }); r.end(fs.readFileSync(f));
 });
 
-const SIZES = { se: [375, 667], phone: [393, 852], small: [360, 640], safari: [402, 680], phoneSide: [852, 393], ipad: [1180, 820], ipadUp: [820, 1180], mini: [1133, 744] };
+const SIZES = { se: [375, 667], phone: [393, 852], small: [360, 640], safari: [402, 680], phoneSide: [852, 393], ipad: [1180, 820], ipadUp: [820, 1180], mini: [1133, 744], miniUp: [744, 1133], pro: [1376, 1032], split: [700, 1000] };
 const names = ['Alan', 'Christopher', 'Mo', 'Siobhán', 'Pat', 'Jo', 'Bernadette', 'Lee'];
 const OPTS = { x01: { start: 501, out: 'double' }, cricket: { points: 'on' }, killer: { mode: 'easy' }, shanghai: { rounds: 7 } };
 const T = (v) => ({ k: 'total', v }), H = (n) => ({ k: 'hit', n }), N = { k: 'next' }, D = (m) => ({ k: 'dart', m });
@@ -115,7 +115,7 @@ const saved = (game, n, log) => ({ players: names.slice(0, n).map((name, i) => (
     const pg = await open(wh, saved(game, n, mode === 'start' ? [] : LOGS[game]));
     const found = await pg.evaluate(() => {
       const out = [], W = innerWidth, H = innerHeight;
-      document.querySelectorAll('.play button, .tile, .say, .rival').forEach((b) => {
+      document.querySelectorAll('.play button, .tile, .say, .rival, .turn').forEach((b) => {
         const r = b.getBoundingClientRect(), t = b.textContent.trim().slice(0, 14);
         if (r.left < -.5 || r.top < -.5 || r.right > W + .5 || r.bottom > H + .5) out.push(`off screen: ${t}`);
         if (b.tagName === 'BUTTON' && (r.height < 32 || r.width < 40)) out.push(`too small: ${t} ${r.width | 0}x${r.height | 0}`);
@@ -134,7 +134,7 @@ const saved = (game, n, log) => ({ players: names.slice(0, n).map((name, i) => (
     if (SHOTS) await pg.screenshot({ path: `${SHOTS}/${size}-${game}-${n}-${mode}.png` });
     await pg.context().close();
   } }));
-  console.log(bad.length ? 'BAD layout\n' + bad.join('\n') : 'ok  layout: 8 screen sizes, 4 games, 2/4/8 players');
+  console.log(bad.length ? 'BAD layout\n' + bad.join('\n') : 'ok  layout: 11 screen sizes, 4 games, 2/4/8 players');
   if (SHOTS) {
     p = await open(SIZES.phone); await p.screenshot({ path: `${SHOTS}/home.png` });
     await tap(p, 'rules', 'killer'); await p.screenshot({ path: `${SHOTS}/rules.png` });
@@ -148,7 +148,11 @@ const saved = (game, n, log) => ({ players: names.slice(0, n).map((name, i) => (
       await p.waitForTimeout(400); await p.screenshot({ path: `${SHOTS}/x-${k}.png` });
     }
     p = await open(SIZES.phone, { ...x(4, []), picked: ['p0', 'p2', 'p1'], current: null }); await tap(p, 'setup', 'x01'); await p.screenshot({ path: `${SHOTS}/order.png` });
-    p = await open(SIZES.ipad); await p.screenshot({ path: `${SHOTS}/home-ipad.png` });
+    for (const o of ['ipad', 'ipadUp']) {
+      p = await open(SIZES[o]); await p.screenshot({ path: `${SHOTS}/${o}-home.png` }); await tap(p, 'setup', 'x01'); await p.screenshot({ path: `${SHOTS}/${o}-setup.png` });
+      p = await open(SIZES[o], x(2, [180, 60, 140, 100, 60, 45])); await p.screenshot({ path: `${SHOTS}/${o}-finish.png` });
+      await tap(p, 'total', 121); await p.waitForTimeout(400); await p.screenshot({ path: `${SHOTS}/${o}-won.png` });
+    }
     p = await open(SIZES.phone, saved('x01', 2, [T(180), T(1), T(180), T(1), T(141)])); await p.screenshot({ path: `${SHOTS}/resume.png` });
   }
 

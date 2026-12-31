@@ -54,10 +54,11 @@
   function home() {
     const list = GAMES.filter((g) => g.id !== 'x01' && FILTERS.every(([k, , ok]) => !ui.filter[k] || ok(g)));
     const unfinished = state && !state.over;
-    return `<div class="page"><div class="wrap">
-      <section class="feature rays"><div class="bar"><h1>180</h1>${btn('go', 'Settings', { v: 'settings', c: 'quiet' })}</div>
+    return `<div class="page">
+      <section class="feature rays"><div class="wrap"><div class="bar"><h1>180</h1>${btn('go', 'Settings', { v: 'settings', c: 'quiet' })}</div>
         <div class="giant">501</div><p>${gameOf('x01').aim}</p>
-        <div class="row">${btn('setup', 'Play', { v: 'x01', c: 'go' })}${btn('rules', 'How to play', { v: 'x01', c: 'glass' })}</div></section>
+        <div class="row">${btn('setup', 'Play', { v: 'x01', c: 'go' })}${btn('rules', 'How to play', { v: 'x01', c: 'glass' })}</div></div></section>
+      <div class="wrap">
       ${unfinished ? btn('go', `Carry on with ${esc(gameOf(state.game).name)}`, { v: 'play', c: 'go resume' }) : ''}
       <h2>More games</h2>
       <div class="chips">${FILTERS.map(([k, l]) => btn('filter', l, { v: k, on: ui.filter[k] })).join('')}</div>
@@ -127,19 +128,24 @@
   const wins = (p) => setupNow().wins?.[p.id] || 0;
   const winText = (p) => (wins(p) ? `${wins(p)} won` : '');
 
+  /** A number that scales to whatever box it is in. */
+  const bigNumber = (v, width = 156, align = 'xMidYMid') => `<svg viewBox="0 0 ${width} 74" preserveAspectRatio="${align}" role="img" aria-label="${v}"><text x="${align === 'xMaxYMid' ? width : width / 2}" y="72" text-anchor="${align === 'xMaxYMid' ? 'end' : 'middle'}">${v}</text></svg>`;
+
   function tiles() {
     const n = state.players.length, wide = innerWidth >= 700;
     const cols = n <= 2 ? 1 : n <= 4 ? (wide ? 2 : 1) : 2;
-    const x = state.game === 'x01';
     const best = Math.max(...state.players.map((p) => p.score));
-    return `<div class="board tiles" style="--cols:${cols}">${state.players.map((p, i) => {
-      const sub = [p.last === null ? '' : typeof p.last === 'number' ? `Last ${p.last}` : p.last, winText(p)].filter(Boolean).join(' · ');
-      return `<div data-i="${i}" data-score="${p.score}" style="--c:${COLOURS[i]}" class="tile ${x ? 'x' : ''} ${i === state.turn && (x || !state.over) ? 'on' : ''} ${!x && best > 0 && p.score === best ? 'lead' : ''}"><div class="in">
-        <div class="who"><div class="nm">${esc(p.name)}</div><div class="last">${sub}</div></div><div class="sc">${p.score}</div></div></div>`;
+    return `<div class="board tiles ${n === 3 || n === 4 ? 'roomy' : ''}" style="--cols:${cols};--rows:${Math.ceil(n / cols)}">${state.players.map((p, i) => {
+      const sub = [p.last === null ? '' : `Last ${p.last}`, winText(p)].filter(Boolean).join(' · ');
+      return `<div data-i="${i}" data-score="${p.score}" style="--c:${COLOURS[i]}" class="tile ${i === state.turn && !state.over ? 'on' : ''} ${best > 0 && p.score === best ? 'lead' : ''}">
+        <div class="who"><div class="nm">${esc(p.name)}</div><div class="last">${sub}</div></div><div class="sc">${bigNumber(p.score, 156, 'xMaxYMid')}</div></div>`;
     }).join('')}</div>`;
   }
 
-  // ---------- 501 on a phone: the thrower fills the top, everyone else waits in a strip ----------
+  /** Fills the space above the buttons on a sideways iPad, so the thrower is clear from the oche. */
+  const turnPanel = (label, body) => `<div class="turn rays"><b class="nm">${esc(state.players[state.turn].name)}</b><span>${label}</span><div class="body">${body}</div></div>`;
+
+  // ---------- 501: the thrower fills the board, everyone else waits in a strip ----------
   const average = (p) => (p.hist.length ? (p.hist.reduce((t, v) => t + v, 0) / p.hist.length).toFixed(1) : '');
   const KIND = { T: 'Treble', D: 'Double' };
   const chips = (route) => `<div class="route" aria-label="Finish: ${route.join(', ')}">${route.map((d) => (d === 'Bull' ? '<span class="B"><small>Finish on</small>Bull</span>'
@@ -154,15 +160,15 @@
     if (p.hist.length) return `<div class="hist">${p.hist.slice(-5).map((v) => `<span>${v}</span>`).join('')}</div>`;
     return '';
   }
-  function phoneX01() {
+  function x01Screen() {
     const n = state.players.length, p = state.players[state.turn];
     const rivals = [...Array(n - 1)].map((_, k) => (state.turn + 1 + k) % n);
     const avg = average(p);
     const sub = [!state.over && avg && `Average ${avg}`, winText(p)].filter(Boolean).join(' · ');
-    return `<div class="play phone${n > 4 ? ' crowd' : ''}" style="--c:${COLOURS[state.turn]}">
+    return `<div class="play x01${n > 4 ? ' crowd' : ''}" style="--c:${COLOURS[state.turn]}">
       <section class="hero rays ${ui.turned ? 'turned' : ''}"><div class="head">${btn('go', 'Leave', { v: 'home', c: 'quiet' })}<strong>${setupNow().opts.start}</strong>${btn('rules', 'Rules', { v: 'x01', c: 'quiet' })}</div>
         <div class="who"><b class="nm">${esc(p.name)}</b><span>${sub}</span></div>
-        <div class="big" data-i="${state.turn}" data-score="${p.score}"><svg viewBox="0 0 156 74" role="img" aria-label="${state.over ? p.last : p.score}"><text x="78" y="72" text-anchor="middle">${state.over ? p.last : p.score}</text></svg></div>
+        <div class="big" data-i="${state.turn}" data-score="${p.score}">${bigNumber(state.over ? p.last : p.score)}</div>
         <div class="slot say">${heroLine(p)}</div>
         ${ui.pop ? `<div class="pop ${ui.pop.v === 180 ? 'max' : ''}" style="--c:${COLOURS[ui.pop.i]}" aria-hidden="true">${ui.pop.v}</div>` : ''}</section>
       ${n > 1 ? `<div class="rivals" style="--cols:${n - 1 > 3 ? Math.ceil((n - 1) / 2) : n - 1}">${rivals.map((i) => {
@@ -193,7 +199,10 @@
   function control() {
     const names = state.visit.map((v) => (v === 25 ? 'Bull' : v));
     const hits = [...new Set(names)].map((v) => `${v}${names.filter((x) => x === v).length > 1 ? ' ×' + names.filter((x) => x === v).length : ''}`).join(', ');
-    return `<div class="pad ctrl">${undoBtn()}${btn('next', `Next: ${esc(nextName())}<small>${hits ? 'Hit ' + hits : 'No hits'}</small>`, { c: 'go' })}</div>`;
+    const me = state.players[state.turn];
+    const chipsHit = hits ? `<div class="hist">${hits.split(', ').map((h) => `<span>${h}</span>`).join('')}</div>` : '';
+    const panel = state.game === 'killer' ? turnPanel(me.killer ? 'Killer. Aim at the others' : 'Aim at', me.killer ? chipsHit : bigNumber(me.num, 110)) : turnPanel(hits ? 'Hit this turn' : 'To throw', chipsHit);
+    return `<div class="pad ctrl">${panel}${undoBtn()}${btn('next', `Next: ${esc(nextName())}<small>${hits ? 'Hit ' + hits : 'No hits'}</small>`, { c: 'go' })}</div>`;
   }
 
   const MARKS = ['', '<path d="M25 75 75 25"/>', '<path d="M25 75 75 25M25 25 75 75"/>', '<circle cx="50" cy="50" r="42"/><path d="M30 70 70 30M30 30 70 70"/>'];
@@ -223,7 +232,7 @@
   const DART = ['Miss', 'Single', 'Double', 'Treble'];
   function shanghaiPad() {
     const n = state.round;
-    return `<div class="pad"><div class="darts">${[0, 1, 2].map((i) => `<span>${state.visit[i] === undefined ? `Dart ${i + 1}` : DART[state.visit[i]]}</span>`).join('')}</div>
+    return `<div class="pad">${turnPanel(`Round ${n}. Aim at`, bigNumber(n, 110))}<div class="darts">${[0, 1, 2].map((i) => `<span>${state.visit[i] === undefined ? `Dart ${i + 1}` : DART[state.visit[i]]}</span>`).join('')}</div>
       <div class="four">${[1, 2, 3, 0].map((m) => btn('dart', `${DART[m]}<small>${m ? n * m : 'no score'}</small>`, { v: m, c: ['', 's', 'd', 't'][m] })).join('')}</div>${undoBtn()}</div>`;
   }
 
@@ -249,15 +258,15 @@
   }
 
   function play() {
-    if (state.game === 'x01' && innerWidth < 700) return phoneX01();
+    if (state.game === 'x01') return x01Screen();
     const g = gameOf(state.game);
-    const title = state.game === 'shanghai' ? `Round ${state.round} of ${setupNow().opts.rounds}: hit ${state.round}s` : state.game === 'x01' ? `${setupNow().opts.start}` : g.name;
+    const title = state.game === 'shanghai' ? `Round ${state.round} of ${setupNow().opts.rounds}: hit ${state.round}s` : g.name;
     const board = state.game === 'cricket' ? cricketBoard() : state.game === 'killer' ? killerBoard() : tiles();
-    const pad = state.over ? wonPanel() : state.game === 'x01' ? x01Pad() : state.game === 'shanghai' ? shanghaiPad()
+    const pad = state.over ? wonPanel() : state.game === 'shanghai' ? shanghaiPad()
       : state.game === 'killer' && state.phase === 'numbers' ? numberPad() : control();
     const [c, text] = sayText();
     return `<div class="play" style="--c:${COLOURS[state.turn]}"><div class="head">${btn('go', 'Leave', { v: 'home', c: 'quiet' })}<strong>${title}</strong>${btn('rules', 'Rules', { v: g.id, c: 'quiet' })}</div>
-      ${board}<div class="say ${c}">${state.game === 'x01' && !c && !ui.typed && routeNow() ? chips(routeNow()) : esc(text)}</div>${pad}</div>`;
+      ${board}<div class="say ${c}">${esc(text)}</div>${pad}</div>`;
   }
 
   // ---------- Render ----------
@@ -274,7 +283,7 @@
       live.textContent = [ui.err || state.note, state.over ? '' : `${state.players[state.turn].name} to throw`].filter(Boolean).join('. ');
     }
     document.querySelector('meta[name=theme-color]')?.setAttribute('content',
-      ui.screen === 'home' || (ui.screen === 'play' && app.querySelector('.phone')) ? (ui.screen === 'home' ? COLOURS[0] : COLOURS[state.turn]) : '#131217');
+      ui.screen === 'home' || (ui.screen === 'play' && app.querySelector('.x01')) ? (ui.screen === 'home' ? COLOURS[0] : COLOURS[state.turn]) : '#131217');
     keepAwake();
   }
 
