@@ -4,7 +4,7 @@ const CACHE_NAME = '180-v1';
 const V = CACHE_NAME.split('-v')[1];
 const SHELL = './index.html';
 const PRECACHE = [SHELL, `./style.css?v=${V}`, `./engine.js?v=${V}`, `./games.js?v=${V}`, `./app.js?v=${V}`,
-  './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
+  './manifest.webmanifest', './fonts/barlow-600.woff2', './fonts/barlow-700.woff2', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME)

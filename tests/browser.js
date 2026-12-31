@@ -7,11 +7,11 @@ const ROOT = path.join(__dirname, '..');
 const SHOTS = process.env.SHOTS;
 const PART = process.argv[2] || 'all'; // flows, layout or offline, so they can run side by side
 const part = (n) => PART === 'all' || PART === n;
-const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webmanifest: 'application/manifest+json' };
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
 
 // Serve a copy under a subpath, as GitHub Pages does.
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'darts-'));
-for (const f of ['index.html', 'style.css', 'engine.js', 'games.js', 'app.js', 'sw.js', 'manifest.webmanifest', 'icons']) fs.cpSync(path.join(ROOT, f), path.join(dir, f), { recursive: true });
+for (const f of ['index.html', 'style.css', 'engine.js', 'games.js', 'app.js', 'sw.js', 'manifest.webmanifest', 'icons', 'fonts']) fs.cpSync(path.join(ROOT, f), path.join(dir, f), { recursive: true });
 const server = http.createServer((q, r) => {
   const p = new URL(q.url, 'http://x').pathname;
   const f = path.join(dir, p.replace(/^\/180\//, '') || 'index.html');
@@ -46,6 +46,7 @@ const saved = (game, n, log) => ({ players: names.slice(0, n).map((name, i) => (
     return page;
   };
   const tap = (p, act, v) => p.tap(`[data-act="${act}"]${v !== undefined ? `[data-v="${v}"]` : ''}`);
+  const scores = (p) => p.$$eval('[data-score]', (l) => l.sort((a, b) => a.dataset.i - b.dataset.i).map((e) => e.dataset.score));
   const step = (t) => console.log('ok  ' + t);
 
   // ---- 1. Play through by tapping ----
@@ -54,17 +55,17 @@ const saved = (game, n, log) => ({ players: names.slice(0, n).map((name, i) => (
   p = await open(SIZES.phone);
   await tap(p, 'setup', 'x01'); await tap(p, 'opt', 'start:0'); await tap(p, 'start');
   await tap(p, 'total', 180); await tap(p, 'digit', 4); await tap(p, 'digit', 1); await tap(p, 'enter');
-  assert.deepEqual(await p.locator('.tile .sc').allTextContents(), ['121', '260']);
-  assert.match(await p.locator('.say').textContent(), /T20, T11, D14/);
+  assert.deepEqual(await scores(p), ['121', '260']);
+  assert.equal(await p.locator('.route').textContent(), 'Treble20Treble11Double14');
   await p.reload();
-  assert.deepEqual(await p.locator('.tile .sc').allTextContents(), ['121', '260']);
+  assert.deepEqual(await scores(p), ['121', '260']);
   await tap(p, 'total', 121);
   assert.match(await p.locator('.won h2').textContent(), /Player 1 wins/);
   await tap(p, 'undo'); await tap(p, 'undo'); await tap(p, 'undo');
-  assert.deepEqual(await p.locator('.tile .sc').allTextContents(), ['301', '301']);
+  assert.deepEqual(await scores(p), ['301', '301']);
   await tap(p, 'total', 180); await tap(p, 'total', 0); await tap(p, 'total', 121); await tap(p, 'again');
-  assert.match(await p.locator('.tile').nth(0).textContent(), /1 won/);
-  assert.match(await p.locator('.tile').nth(1).getAttribute('class'), /on/);
+  assert.match(await p.locator('.rival').textContent(), /1 won/);
+  assert.equal(await p.locator('.hero .nm').textContent(), 'Player 2');
   assert.equal(await p.evaluate(() => Object.keys(localStorage).join()), '180:data');
   step('501/301: score, resume after reload, win, undo to the start, rematch');
 
@@ -107,17 +108,17 @@ const saved = (game, n, log) => ({ players: names.slice(0, n).map((name, i) => (
     const pg = await open(wh, saved(game, n, mode === 'start' ? [] : LOGS[game]));
     const found = await pg.evaluate(() => {
       const out = [], W = innerWidth, H = innerHeight;
-      document.querySelectorAll('.play button, .tile, .say').forEach((b) => {
+      document.querySelectorAll('.play button, .tile, .say, .rival').forEach((b) => {
         const r = b.getBoundingClientRect(), t = b.textContent.trim().slice(0, 14);
         if (r.left < -.5 || r.top < -.5 || r.right > W + .5 || r.bottom > H + .5) out.push(`off screen: ${t}`);
         if (b.tagName === 'BUTTON' && (r.height < 32 || r.width < 40)) out.push(`too small: ${t} ${r.width | 0}x${r.height | 0}`);
         if (b.tagName === 'BUTTON' && !b.disabled) { const h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); if (!b.contains(h)) out.push(`covered: ${t}`); }
       });
-      document.querySelectorAll('.tile .sc, .line.top .sc, .rows .num').forEach((s) => {
-        const r = s.getBoundingClientRect(), q = s.closest('.tile, .line.top > div, .rows button').getBoundingClientRect();
-        if (r.right > q.right + 1 || r.left < q.left - 1 || r.height > q.height + 6) out.push(`score cut: ${s.textContent} ${r.width | 0}x${r.height | 0} in ${q.width | 0}x${q.height | 0}`);
+      document.querySelectorAll('.tile .sc, .line.top .sc, .rows .num, .rival .sc, .big span').forEach((s) => {
+        const r = s.getBoundingClientRect(), q = s.closest('.tile, .line.top > div, .rows button, .rival, .big').getBoundingClientRect();
+        if (r.right > q.right + 1 || r.left < q.left - 1 || r.height > q.height + 6 || (s.closest('.big') && r.height < 60)) out.push(`score cut: ${s.textContent} ${r.width | 0}x${r.height | 0} in ${q.width | 0}x${q.height | 0}`);
       });
-      document.querySelectorAll('.play .nm').forEach((s) => { if (s.getBoundingClientRect().width < 15) out.push(`name hidden: ${s.textContent}`); });
+      document.querySelectorAll('.play .nm').forEach((s) => { if (s.clientWidth < 25 && s.scrollWidth > s.clientWidth + 1) out.push(`name hidden: ${s.textContent}`); });
       return [...new Set(out)];
     });
     if (found.length) bad.push(`${size} ${game} ${n}p ${mode}: ${found.slice(0, 4).join('; ')}`);
@@ -129,6 +130,13 @@ const saved = (game, n, log) => ({ players: names.slice(0, n).map((name, i) => (
     p = await open(SIZES.phone); await p.screenshot({ path: `${SHOTS}/home.png` });
     await tap(p, 'rules', 'killer'); await p.screenshot({ path: `${SHOTS}/rules.png` });
     await tap(p, 'setup'); await p.screenshot({ path: `${SHOTS}/setup.png` });
+    const x = (n, log) => saved('x01', n, log.map(T));
+    for (const [k, d] of Object.entries({ start: x(2, []), mid: x(2, [140, 60, 100, 85, 45]), finish: x(2, [180, 60, 140, 100, 60, 45]), won: x(2, [180, 60, 140, 100, 60, 45]) })) {
+      p = await open(SIZES.phone, d);
+      if (k === 'won') await tap(p, 'total', 121);
+      if (k === 'mid') { await tap(p, 'digit', 8); await tap(p, 'digit', 5); }
+      await p.waitForTimeout(400); await p.screenshot({ path: `${SHOTS}/x-${k}.png` });
+    }
     p = await open(SIZES.ipad); await p.screenshot({ path: `${SHOTS}/home-ipad.png` });
     p = await open(SIZES.phone, saved('x01', 2, [T(180), T(1), T(180), T(1), T(141)])); await p.screenshot({ path: `${SHOTS}/resume.png` });
   }

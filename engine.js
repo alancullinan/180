@@ -42,12 +42,12 @@
   for (let n = 2; n <= 40; n += 2) ROUTES[n] = ['D' + n / 2];
 
   const x01 = {
-    init(s, o) { s.players.forEach((p) => { p.score = o.start; p.last = null; }); },
+    init(s, o) { s.players.forEach((p) => { p.score = o.start; p.last = null; p.hist = []; }); },
     apply(s, a, o) {
       const p = s.players[s.turn];
       const before = p.score;
       if (a.k === 'bust') {
-        p.last = 'Bust';
+        p.last = 'Bust'; p.hist.push(0);
         s.note = 'Bust. Score stays at ' + before;
         return advance(s);
       }
@@ -57,13 +57,13 @@
       const left = before - a.v;
       if (left === 0) {
         if (o.out === 'double' && !DOUBLE_FINISHES.has(before)) return `${before} can't be finished in three darts`;
-        p.score = 0; p.last = a.v;
+        p.score = 0; p.last = a.v; p.hist.push(a.v);
         return finish(s, [s.turn]);
       }
       if (left < 0 || (left === 1 && o.out === 'double')) {
-        p.last = 'Bust';
+        p.last = 'Bust'; p.hist.push(0);
         s.note = 'Bust. Score stays at ' + before;
-      } else { p.score = left; p.last = a.v; }
+      } else { p.score = left; p.last = a.v; p.hist.push(a.v); }
       advance(s);
     },
     coach(s, o) {

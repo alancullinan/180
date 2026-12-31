@@ -36,18 +36,24 @@
   const optsFor = (g) => Object.fromEntries(g.opts.map((o) => [o.key, data.opts[g.id]?.[o.key] ?? o.def]));
 
   // ---------- Screens ----------
-  const btn = (act, label, o = {}) => `<button data-act="${act}"${o.v !== undefined ? ` data-v="${esc(o.v)}"` : ''}${o.c ? ` class="${o.c}"` : ''}${o.off ? ' disabled' : ''}${o.on !== undefined ? ` aria-pressed="${!!o.on}"` : ''}${o.a ? ` aria-label="${esc(o.a)}"` : ''}>${label}</button>`;
+  const btn = (act, label, o = {}) => `<button data-act="${act}"${o.v !== undefined ? ` data-v="${esc(o.v)}"` : ''}${o.c ? ` class="${o.c}"` : ''}${o.s ? ` style="${o.s}"` : ''}${o.off ? ' disabled' : ''}${o.on !== undefined ? ` aria-pressed="${!!o.on}"` : ''}${o.a ? ` aria-label="${esc(o.a)}"` : ''}>${label}</button>`;
 
   const FILTERS = [
     ['solo', 'On my own', (g) => g.min === 1], ['group', '3 or more players', (g) => g.id !== 'x01'],
     ['easy', 'Good for beginners', (g) => g.easy], ['short', '15 minutes or less', (g) => g.mins <= 15]];
 
+  // One colour per player, in throwing order. All dark enough for white text.
+  const COLOURS = ['#c8202b', '#0a7d4f', '#2257c9', '#b35600', '#7438c4', '#0a7480', '#b82a70', '#52616f'];
+
   function home() {
-    const list = GAMES.filter((g) => FILTERS.every(([k, , ok]) => !ui.filter[k] || ok(g)));
+    const list = GAMES.filter((g) => g.id !== 'x01' && FILTERS.every(([k, , ok]) => !ui.filter[k] || ok(g)));
     const unfinished = state && !state.over;
     return `<div class="page"><div class="wrap">
-      <div class="bar"><h1>180</h1>${btn('go', 'Settings', { v: 'settings', c: 'quiet' })}</div>
+      <section class="feature rays"><div class="bar"><h1>180</h1>${btn('go', 'Settings', { v: 'settings', c: 'quiet' })}</div>
+        <div class="giant">501</div><p>${gameOf('x01').aim}</p>
+        <div class="row">${btn('setup', 'Play', { v: 'x01', c: 'white' })}${btn('rules', 'How to play', { v: 'x01', c: 'glass' })}</div></section>
       ${unfinished ? btn('go', `Carry on with ${esc(gameOf(state.game).name)}`, { v: 'play', c: 'go resume' }) : ''}
+      <h2>More games</h2>
       <div class="chips">${FILTERS.map(([k, l]) => btn('filter', l, { v: k, on: ui.filter[k] })).join('')}</div>
       <div class="cards">${list.map((g) => `<section class="card"><h3>${g.name}</h3><p>${g.aim}</p>
         <div class="meta">${g.best} · about ${g.mins} min</div>
@@ -62,7 +68,7 @@
       ? data.players.map((p) => `<div class="edit"><input data-name="${p.id}" value="${esc(p.name)}" maxlength="16" aria-label="Player name">${btn('remove', 'Remove', { v: p.id, a: 'Remove ' + p.name })}</div>`).join('')
       : `<div class="chips players">${data.players.map((p) => {
         const i = data.picked.indexOf(p.id);
-        return btn('pick', (i >= 0 ? `<b>${i + 1}</b>` : '') + esc(p.name), { v: p.id, on: i >= 0 });
+        return btn('pick', (i >= 0 ? `<b>${i + 1}</b>` : '') + esc(p.name), { v: p.id, on: i >= 0, s: i >= 0 ? `--c:${COLOURS[i]}` : '' });
       }).join('')}</div>`;
     const why = n < g.min ? `Pick at least ${g.min} player${g.min > 1 ? 's' : ''}` : '';
     return `<div class="page"><div class="wrap">
@@ -121,9 +127,42 @@
     const best = Math.max(...state.players.map((p) => p.score));
     return `<div class="board tiles" style="--cols:${cols}">${state.players.map((p, i) => {
       const sub = [p.last === null ? '' : typeof p.last === 'number' ? `Last ${p.last}` : p.last, winText(p)].filter(Boolean).join(' · ');
-      return `<div class="tile ${i === state.turn && !state.over ? 'on' : ''} ${!x && best > 0 && p.score === best ? 'lead' : ''}"><div class="in">
+      return `<div data-i="${i}" data-score="${p.score}" style="--c:${COLOURS[i]}" class="tile ${x ? 'x' : ''} ${i === state.turn && (x || !state.over) ? 'on' : ''} ${!x && best > 0 && p.score === best ? 'lead' : ''}"><div class="in">
         <div class="who"><div class="nm">${esc(p.name)}</div><div class="last">${sub}</div></div><div class="sc">${p.score}</div></div></div>`;
     }).join('')}</div>`;
+  }
+
+  // ---------- 501 on a phone: the thrower fills the top, everyone else waits in a strip ----------
+  const average = (p) => (p.hist.length ? (p.hist.reduce((t, v) => t + v, 0) / p.hist.length).toFixed(1) : '');
+  const KIND = { T: 'Treble', D: 'Double' };
+  const chips = (route) => `<div class="route" aria-label="Finish: ${route.join(', ')}">${route.map((d) => (d === 'Bull' ? '<span class="B"><small>Finish on</small>Bull</span>'
+    : `<span class="${KIND[d[0]] ? d[0] : 'S'}"><small>${KIND[d[0]] || 'Single'}</small>${d.replace(/\D/, '')}</span>`)).join('')}</div>`;
+  const routeNow = () => data.coach && !state.over && setupNow().opts.out === 'double' && Engine.ROUTES[state.players[state.turn].score];
+
+  function heroLine(p) {
+    const [c, text] = sayText();
+    if (c || ui.typed) return `<div class="msg ${c}">${esc(text)}</div>`;
+    if (state.over) return '<div class="msg">Checkout</div>';
+    if (routeNow()) return chips(routeNow());
+    if (p.hist.length && p.score > 170) return `<div class="hist">${p.hist.slice(-5).map((v) => `<span>${v}</span>`).join('')}</div>`;
+    return `<div class="msg">${esc(text)}</div>`;
+  }
+  function phoneX01() {
+    const n = state.players.length, p = state.players[state.turn];
+    const rivals = [...Array(n - 1)].map((_, k) => (state.turn + 1 + k) % n);
+    const avg = average(p);
+    const sub = [!state.over && avg && `Average ${avg}`, winText(p)].filter(Boolean).join(' · ');
+    return `<div class="play phone${n > 4 ? ' crowd' : ''}" style="--c:${COLOURS[state.turn]}">
+      <section class="hero rays ${ui.turned ? 'turned' : ''}"><div class="head">${btn('go', 'Leave', { v: 'home', c: 'quiet' })}<strong>${setupNow().opts.start}</strong>${btn('rules', 'Rules', { v: 'x01', c: 'quiet' })}</div>
+        <div class="who"><b class="nm">${esc(p.name)}</b><span>${sub}</span></div>
+        <div class="big" data-i="${state.turn}" data-score="${p.score}"><span>${state.over ? p.last : p.score}</span></div>
+        <div class="slot say">${heroLine(p)}</div>
+        ${ui.pop ? `<div class="pop ${ui.pop.v === 180 ? 'max' : ''}" style="--c:${COLOURS[ui.pop.i]}" aria-hidden="true">${ui.pop.v}</div>` : ''}</section>
+      ${n > 1 ? `<div class="rivals" style="--cols:${n - 1 > 3 ? Math.ceil((n - 1) / 2) : n - 1}">${rivals.map((i) => {
+        const q = state.players[i];
+        return `<div class="rival" data-i="${i}" data-score="${q.score}" style="--c:${COLOURS[i]}"><span class="nm">${esc(q.name)}${n === 2 ? `<small>${[q.last === null ? '' : q.last === 'Bust' ? 'Bust' : 'Last ' + q.last, winText(q)].filter(Boolean).join(' · ')}</small>` : ''}</span><span class="sc">${q.score}</span></div>`;
+      }).join('')}</div>` : ''}
+      ${state.over ? wonPanel() : x01Pad()}</div>`;
   }
 
   function x01Pad() {
@@ -185,7 +224,9 @@
     const w = state.winners.map((i) => state.players[i]);
     const text = state.players.length === 1 ? (state.game === 'shanghai' && !state.note ? `You scored ${w[0].score}` : 'Done!')
       : w.length > 1 ? `Draw: ${w.map((p) => esc(p.name)).join(' and ')}` : `${esc(w[0].name)} wins`;
-    return `<div class="won"><h2>${text}</h2>${btn('again', 'Play again', { c: 'again' })}<div class="row">${btn('undo', 'Undo last')}${btn('go', 'All games', { v: 'home' })}</div></div>`;
+    const h = state.game === 'x01' ? w[0].hist : null;
+    const stats = h ? `<p>${h.length} ${h.length === 1 ? 'turn' : 'turns'} · highest score ${Math.max(...h)}</p>` : '';
+    return `<div class="won"><h2>${text}</h2>${stats}${btn('again', 'Play again', { c: 'again' })}<div class="row">${btn('undo', 'Undo last')}${btn('go', 'All games', { v: 'home' })}</div></div>`;
   }
 
   function sayText() {
@@ -201,14 +242,15 @@
   }
 
   function play() {
+    if (state.game === 'x01' && innerWidth < 700) return phoneX01();
     const g = gameOf(state.game);
     const title = state.game === 'shanghai' ? `Round ${state.round} of ${setupNow().opts.rounds}: hit ${state.round}s` : state.game === 'x01' ? `${setupNow().opts.start}` : g.name;
     const board = state.game === 'cricket' ? cricketBoard() : state.game === 'killer' ? killerBoard() : tiles();
     const pad = state.over ? wonPanel() : state.game === 'x01' ? x01Pad() : state.game === 'shanghai' ? shanghaiPad()
       : state.game === 'killer' && state.phase === 'numbers' ? numberPad() : control();
     const [c, text] = sayText();
-    return `<div class="play"><div class="head">${btn('go', 'Leave', { v: 'home', c: 'quiet' })}<strong>${title}</strong>${btn('rules', 'Rules', { v: g.id, c: 'quiet' })}</div>
-      ${board}<div class="say ${c}">${esc(text)}</div>${pad}</div>`;
+    return `<div class="play" style="--c:${COLOURS[state.turn]}"><div class="head">${btn('go', 'Leave', { v: 'home', c: 'quiet' })}<strong>${title}</strong>${btn('rules', 'Rules', { v: g.id, c: 'quiet' })}</div>
+      ${board}<div class="say ${c}">${state.game === 'x01' && !c && !ui.typed && routeNow() ? chips(routeNow()) : esc(text)}</div>${pad}</div>`;
   }
 
   // ---------- Render ----------
@@ -224,6 +266,8 @@
     if (ui.screen === 'play') {
       live.textContent = [ui.err || state.note, state.over ? '' : `${state.players[state.turn].name} to throw`].filter(Boolean).join('. ');
     }
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content',
+      ui.screen === 'home' || (ui.screen === 'play' && app.querySelector('.phone')) ? (ui.screen === 'home' ? COLOURS[0] : COLOURS[state.turn]) : '#0f1013');
     keepAwake();
   }
 
@@ -245,8 +289,11 @@
   // ---------- Actions ----------
   function send(action) {
     ui.typed = '';
+    const thrower = state.turn;
     const err = Engine.apply(state, action, setupNow());
     if (err) { ui.err = err; return; }
+    ui.turned = true;
+    if (action.k === 'total' && action.v >= 100 && !state.over) ui.pop = { v: action.v, i: thrower };
     data.current.log.push(action);
     save();
   }
@@ -336,7 +383,7 @@
     },
   };
   async function run(act, v) {
-    ui.err = '';
+    ui.err = ''; ui.pop = null; ui.turned = false;
     if (act !== 'undo' && ui.screen === 'play' && ['digit', 'del'].includes(act)) state.note = '';
     await ACTIONS[act](v);
     render();

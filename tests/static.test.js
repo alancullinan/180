@@ -12,7 +12,7 @@ test('service worker version matches every ?v= in the page', () => {
 test('precached files exist and all paths are relative', () => {
   const list = read('sw.js').match(/PRECACHE = \[([\s\S]*?)\]/)[1];
   const paths = [...list.matchAll(/[`'](\.\/[^`'?]+)/g)].map((m) => m[1]);
-  assert.equal(paths.length, 8);
+  assert.equal(paths.length, 10);
   paths.forEach((p) => read(p));
   assert.doesNotMatch(read('index.html'), /(src|href)="\//);
   assert.doesNotMatch(read('sw.js'), /ignoreSearch/);
