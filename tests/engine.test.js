@@ -97,7 +97,7 @@ test('random play: rejected input changes nothing, undo equals replay, games end
         : game === 'cricket' ? H(E.CRICKET[R(7)]) : s.phase === 'numbers' ? { k: 'num', n: 1 + R(20) } : K(R(n));
       const before = JSON.stringify(s);
       if (E.apply(s, a, su)) assert.equal(JSON.stringify(s), before); else log.push(a);
-      if (!s.over) assert.ok(E.coach(s, su));
+      if (!s.over && game !== 'x01') assert.ok(E.coach(s, su));
     }
     assert.ok(s.over, game);
     assert.deepEqual(E.replay(su, log), s);

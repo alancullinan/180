@@ -19,7 +19,7 @@ const server = http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': TYPES[f.split('.').pop()], 'cache-control': 'max-age=600' }); r.end(fs.readFileSync(f));
 });
 
-const SIZES = { se: [375, 667], phone: [393, 852], small: [360, 640], phoneSide: [852, 393], ipad: [1180, 820], ipadUp: [820, 1180], mini: [1133, 744] };
+const SIZES = { se: [375, 667], phone: [393, 852], small: [360, 640], safari: [402, 680], phoneSide: [852, 393], ipad: [1180, 820], ipadUp: [820, 1180], mini: [1133, 744] };
 const names = ['Alan', 'Christopher', 'Mo', 'Siobhán', 'Pat', 'Jo', 'Bernadette', 'Lee'];
 const OPTS = { x01: { start: 501, out: 'double' }, cricket: { points: 'on' }, killer: { mode: 'easy' }, shanghai: { rounds: 7 } };
 const T = (v) => ({ k: 'total', v }), H = (n) => ({ k: 'hit', n }), N = { k: 'next' }, D = (m) => ({ k: 'dart', m });
@@ -121,27 +121,30 @@ const saved = (game, n, log) => ({ players: names.slice(0, n).map((name, i) => (
         if (b.tagName === 'BUTTON' && (r.height < 32 || r.width < 40)) out.push(`too small: ${t} ${r.width | 0}x${r.height | 0}`);
         if (b.tagName === 'BUTTON' && !b.disabled) { const h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); if (!b.contains(h)) out.push(`covered: ${t}`); }
       });
-      document.querySelectorAll('.tile .sc, .line.top .sc, .rows .num, .rival .sc, .big span').forEach((s) => {
+      document.querySelectorAll('.tile .sc, .line.top .sc, .rows .num, .rival .sc, .big svg').forEach((s) => {
         const r = s.getBoundingClientRect(), q = s.closest('.tile, .line.top > div, .rows button, .rival, .big').getBoundingClientRect();
         if (r.right > q.right + 1 || r.left < q.left - 1 || r.height > q.height + 6 || (s.closest('.big') && r.height < 60)) out.push(`score cut: ${s.textContent} ${r.width | 0}x${r.height | 0} in ${q.width | 0}x${q.height | 0}`);
       });
       document.querySelectorAll('.play .nm').forEach((s) => { if (s.clientWidth < 25 && s.scrollWidth > s.clientWidth + 1) out.push(`name hidden: ${s.textContent}`); });
+      const big = document.querySelector('.big text')?.getBoundingClientRect(), slot = document.querySelector('.hero .slot')?.getBoundingClientRect();
+      if (big && document.querySelector('.big').getBoundingClientRect().bottom > slot.top) out.push('score runs into the line below it');
       return [...new Set(out)];
     });
     if (found.length) bad.push(`${size} ${game} ${n}p ${mode}: ${found.slice(0, 4).join('; ')}`);
     if (SHOTS) await pg.screenshot({ path: `${SHOTS}/${size}-${game}-${n}-${mode}.png` });
     await pg.context().close();
   } }));
-  console.log(bad.length ? 'BAD layout\n' + bad.join('\n') : 'ok  layout: 7 screen sizes, 4 games, 2/4/8 players');
+  console.log(bad.length ? 'BAD layout\n' + bad.join('\n') : 'ok  layout: 8 screen sizes, 4 games, 2/4/8 players');
   if (SHOTS) {
     p = await open(SIZES.phone); await p.screenshot({ path: `${SHOTS}/home.png` });
     await tap(p, 'rules', 'killer'); await p.screenshot({ path: `${SHOTS}/rules.png` });
     await tap(p, 'setup'); await p.screenshot({ path: `${SHOTS}/setup.png` });
     const x = (n, log) => saved('x01', n, log.map(T));
-    for (const [k, d] of Object.entries({ start: x(2, []), mid: x(2, [140, 60, 100, 85, 45]), finish: x(2, [180, 60, 140, 100, 60, 45]), won: x(2, [180, 60, 140, 100, 60, 45]) })) {
+    for (const [k, d] of Object.entries({ start: x(2, []), mid: x(2, [140, 60, 100, 85, 45]), finish: x(2, [180, 60, 140, 100, 60, 45]), won: x(2, [180, 60, 140, 100, 60, 45]), four: x(4, []) })) {
       p = await open(SIZES.phone, d);
       if (k === 'won') await tap(p, 'total', 121);
       if (k === 'mid') { await tap(p, 'digit', 8); await tap(p, 'digit', 5); }
+      if (k === 'four') await p.setViewportSize({ width: 402, height: 680 });
       await p.waitForTimeout(400); await p.screenshot({ path: `${SHOTS}/x-${k}.png` });
     }
     p = await open(SIZES.phone, { ...x(4, []), picked: ['p0', 'p2', 'p1'], current: null }); await tap(p, 'setup', 'x01'); await p.screenshot({ path: `${SHOTS}/order.png` });
@@ -162,17 +165,17 @@ const saved = (game, n, log) => ({ players: names.slice(0, n).map((name, i) => (
   step('offline: opens, plays and resumes');
   await p.context().setOffline(false);
   const edit = (f, fn) => fs.writeFileSync(path.join(dir, f), fn(fs.readFileSync(path.join(dir, f), 'utf8')));
-  edit('index.html', (t) => t.replaceAll('?v=1', '?v=2')); edit('app.js', (t) => t + '\nwindow.NEW = 2;');
+  edit('index.html', (t) => t.replace(/\?v=\d+/g, '?v=99')); edit('app.js', (t) => t + '\nwindow.NEW = 2;');
   await p.reload(); assert.equal(await p.evaluate(() => window.NEW), 2);
   step('a release reaches an old install even if its worker has not updated');
-  edit('sw.js', (t) => t.replace('180-v1', '180-v2'));
+  edit('sw.js', (t) => t.replace(/180-v\d+/, '180-v99'));
   await p.reload();
   let keys = '';
-  for (let i = 0; i < 100 && keys !== '180-v2,other-app-v1'; i++) {
+  for (let i = 0; i < 100 && keys !== '180-v99,other-app-v1'; i++) {
     await p.waitForTimeout(100);
     keys = await p.evaluate(async () => (await caches.keys()).sort().join());
   }
-  assert.equal(keys, '180-v2,other-app-v1');
+  assert.equal(keys, '180-v99,other-app-v1');
   await p.context().setOffline(true); await p.reload();
   assert.equal(await p.evaluate(() => window.NEW), 2); assert.equal(await p.locator('.mark').count(), 1);
   step('the new worker takes over, keeps the game, and leaves other apps alone');

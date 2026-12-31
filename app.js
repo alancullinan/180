@@ -151,8 +151,8 @@
     if (c || ui.typed) return `<div class="msg ${c}">${esc(text)}</div>`;
     if (state.over) return '<div class="msg">Checkout</div>';
     if (routeNow()) return chips(routeNow());
-    if (p.hist.length && p.score > 170) return `<div class="hist">${p.hist.slice(-5).map((v) => `<span>${v}</span>`).join('')}</div>`;
-    return `<div class="msg">${esc(text)}</div>`;
+    if (p.hist.length) return `<div class="hist">${p.hist.slice(-5).map((v) => `<span>${v}</span>`).join('')}</div>`;
+    return '';
   }
   function phoneX01() {
     const n = state.players.length, p = state.players[state.turn];
@@ -162,7 +162,7 @@
     return `<div class="play phone${n > 4 ? ' crowd' : ''}" style="--c:${COLOURS[state.turn]}">
       <section class="hero rays ${ui.turned ? 'turned' : ''}"><div class="head">${btn('go', 'Leave', { v: 'home', c: 'quiet' })}<strong>${setupNow().opts.start}</strong>${btn('rules', 'Rules', { v: 'x01', c: 'quiet' })}</div>
         <div class="who"><b class="nm">${esc(p.name)}</b><span>${sub}</span></div>
-        <div class="big" data-i="${state.turn}" data-score="${p.score}"><span>${state.over ? p.last : p.score}</span></div>
+        <div class="big" data-i="${state.turn}" data-score="${p.score}"><svg viewBox="0 0 156 74" role="img" aria-label="${state.over ? p.last : p.score}"><text x="78" y="72" text-anchor="middle">${state.over ? p.last : p.score}</text></svg></div>
         <div class="slot say">${heroLine(p)}</div>
         ${ui.pop ? `<div class="pop ${ui.pop.v === 180 ? 'max' : ''}" style="--c:${COLOURS[ui.pop.i]}" aria-hidden="true">${ui.pop.v}</div>` : ''}</section>
       ${n > 1 ? `<div class="rivals" style="--cols:${n - 1 > 3 ? Math.ceil((n - 1) / 2) : n - 1}">${rivals.map((i) => {

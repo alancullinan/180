@@ -66,12 +66,10 @@
       } else { p.score = left; p.last = a.v; p.hist.push(a.v); }
       advance(s);
     },
+    // Only speaks up when there is a finish on. Anything more is noise at the oche.
     coach(s, o) {
-      const n = s.players[s.turn].score;
-      if (o.out !== 'double') return n <= 60 ? `${n} left. Hit exactly ${n} to win` : 'Score as many as you can. Treble 20 is worth most';
-      if (ROUTES[n]) return 'Finish: ' + ROUTES[n].join(', ');
-      if (n <= 170) return `${n} can't be finished this turn. Leave yourself an easy one`;
-      return 'Score as many as you can. Treble 20 is worth most';
+      const route = o.out === 'double' && ROUTES[s.players[s.turn].score];
+      return route ? 'Finish: ' + route.join(', ') : '';
     },
   };
 
