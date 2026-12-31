@@ -1,0 +1,50 @@
+/* Everything shown about a game outside play: finder data, options, rules card. */
+(function (root) {
+  'use strict';
+  const GAMES = [
+    { id: 'x01', name: '501 / 301', min: 1, best: '2 players', mins: 15, easy: false,
+      aim: 'Race from 501 or 301 down to exactly zero.',
+      opts: [
+        { key: 'start', label: 'Start from', def: 501, choices: [[301, '301'], [501, '501']] },
+        { key: 'out', label: 'Finish on', def: 'double', choices: [['double', 'A double'], ['any', 'Anything']] },
+      ],
+      turn: 'Throw three darts and take the total off your score.',
+      win: 'Reach exactly zero. Normally your last dart must be a double; the bullseye counts as double 25.',
+      example: 'You have 100 left. Treble 20 leaves 40, then double 20 wins it.',
+      tips: ['Go past zero, or leave 1, and you are bust. Your score goes back to what it was.',
+        'Leaving 32 or 40 gives you a good double to aim at.',
+        'New to darts? Play 301 and finish on anything.'],
+      scoring: 'Type the total of your three darts and press Enter, or tap a common score.' },
+    { id: 'cricket', name: 'Cricket', min: 1, best: '2 to 4 players', mins: 20, easy: false,
+      aim: 'Close 15 to 20 and the bull before anyone else.',
+      opts: [{ key: 'points', label: 'Points', def: 'on', choices: [['on', 'On'], ['off', 'Off, just close']] }],
+      turn: 'Three darts at any of the numbers in play. Hit a number three times to close it. A double is two hits, a treble is three.',
+      win: 'Close everything and have at least as many points as everyone else.',
+      example: 'Treble 20 closes your 20s in one dart. Every 20 you hit after that scores 20 points, until all the others close theirs.',
+      tips: ['Start with the 20s. They are worth the most.',
+        'If you are ahead on points, close numbers. If you are behind, score.',
+        'With points off it is a simple race, which is a good way to learn.'],
+      scoring: 'Tap a number once for each hit, so three taps for a treble. Then tap Next.' },
+    { id: 'killer', name: 'Killer', min: 2, best: '3 to 8 players', mins: 15, easy: true,
+      aim: 'Everyone gets a number. Be the last one left alive.',
+      opts: [{ key: 'mode', label: 'Hits', def: 'easy', choices: [['easy', 'Any hit counts'], ['doubles', 'Doubles only']] }],
+      turn: 'Hit your own number three times to become a killer. A double is two hits, a treble is three. Killers aim at the other numbers, and each hit takes a life.',
+      win: 'Everyone else is out.',
+      example: 'Your number is 7. A single 7 then a double 7 makes three hits, so you are a killer with three lives. Next dart, go for a rival.',
+      tips: ['You start on no lives. A hit when you have none left puts you out.',
+        'Killers can win lives back, up to three, by hitting their own number.',
+        'Doubles only is the pub version: everyone starts with three lives, one double makes you a killer, and losing your third life puts you out.'],
+      scoring: "Tap a player's row once for each hit on their number. Then tap Next." },
+    { id: 'shanghai', name: 'Shanghai', min: 1, best: '2 to 6 players', mins: 10, easy: true,
+      aim: 'Round 1 is 1s, round 2 is 2s, and so on. Highest total wins.',
+      opts: [{ key: 'rounds', label: 'Rounds', def: 7, choices: [[7, '7'], [20, '20']] }],
+      turn: "Throw three darts at the round's number. Nothing else counts. Doubles and trebles are worth two and three times the number.",
+      win: 'Have the most points after the last round. Or win on the spot with a Shanghai: a single, a double and a treble in one turn.',
+      example: 'In round 5, a single, a miss and a treble score 5 + 0 + 15 = 20.',
+      tips: ['Later rounds are worth more, so nobody is out of it early.',
+        'Hit a single and a double? Go for the treble and win outright.'],
+      scoring: 'Tap Miss, Single, Double or Treble for each dart. The next player comes up by themselves.' },
+  ];
+  if (typeof module !== 'undefined' && module.exports) module.exports = GAMES;
+  else root.GAMES = GAMES;
+})(typeof self !== 'undefined' ? self : this);
