@@ -47,7 +47,7 @@
     ['easy', 'Good for beginners', (g) => g.easy], ['short', '15 minutes or less', (g) => g.mins <= 15]];
 
   // One colour per player, in throwing order. All dark enough for white text.
-  const COLOURS = ['#c8202b', '#0a7d4f', '#2257c9', '#b35600', '#7438c4', '#0a7480', '#b82a70', '#52616f'];
+  const COLOURS = ['#5a1f5c', '#0b5563', '#7a1f3a', '#8a4b12', '#1f5a3c', '#2b3c8c', '#5c5a14', '#56505f'];
 
   const ORDINAL = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
 
@@ -57,7 +57,7 @@
     return `<div class="page"><div class="wrap">
       <section class="feature rays"><div class="bar"><h1>180</h1>${btn('go', 'Settings', { v: 'settings', c: 'quiet' })}</div>
         <div class="giant">501</div><p>${gameOf('x01').aim}</p>
-        <div class="row">${btn('setup', 'Play', { v: 'x01', c: 'white' })}${btn('rules', 'How to play', { v: 'x01', c: 'glass' })}</div></section>
+        <div class="row">${btn('setup', 'Play', { v: 'x01', c: 'go' })}${btn('rules', 'How to play', { v: 'x01', c: 'glass' })}</div></section>
       ${unfinished ? btn('go', `Carry on with ${esc(gameOf(state.game).name)}`, { v: 'play', c: 'go resume' }) : ''}
       <h2>More games</h2>
       <div class="chips">${FILTERS.map(([k, l]) => btn('filter', l, { v: k, on: ui.filter[k] })).join('')}</div>
@@ -211,7 +211,7 @@
 
   function killerBoard() {
     const n = state.players.length;
-    return `<div class="board rows" style="--cols:${n > 4 && (innerWidth >= 700 || state.phase === 'numbers') ? 2 : 1}">${state.players.map((p, i) => `<button data-act="target" data-v="${i}" class="${p.out ? 'out' : i === state.turn && !state.over ? 'on' : ''}"${p.out || state.over || state.phase !== 'play' ? ' disabled style="opacity:' + (p.out ? '.35' : '1') + '"' : ''} aria-label="${esc(p.name)}, number ${p.num || 'not set'}, ${p.lives} lives${p.killer ? ', killer' : ''}${p.out ? ', out' : ''}">
+    return `<div class="board rows" style="--cols:${n > 4 && (innerWidth >= 700 || state.phase === 'numbers') ? 2 : 1}">${state.players.map((p, i) => `<button data-act="target" data-v="${i}" class="${p.out ? 'out' : i === state.turn && !state.over ? 'on' : ''}"${p.out || state.over || state.phase !== 'play' ? ' disabled' : ''} style="--c:${COLOURS[i]};opacity:${p.out ? '.35' : 1}" aria-label="${esc(p.name)}, number ${p.num || 'not set'}, ${p.lives} lives${p.killer ? ', killer' : ''}${p.out ? ', out' : ''}">
       <span class="num">${p.num || '–'}</span><span class="nm">${esc(p.name)}${p.out ? '<small>Out</small>' : p.killer ? '<small>Killer</small>' : ''}</span>
       ${state.phase === 'numbers' ? '' : `<span class="pips">${[1, 2, 3].map((l) => `<i class="${p.lives >= l ? 'f' : ''}"></i>`).join('')}</span>`}</button>`).join('')}</div>`;
   }
@@ -274,7 +274,7 @@
       live.textContent = [ui.err || state.note, state.over ? '' : `${state.players[state.turn].name} to throw`].filter(Boolean).join('. ');
     }
     document.querySelector('meta[name=theme-color]')?.setAttribute('content',
-      ui.screen === 'home' || (ui.screen === 'play' && app.querySelector('.phone')) ? (ui.screen === 'home' ? COLOURS[0] : COLOURS[state.turn]) : '#0f1013');
+      ui.screen === 'home' || (ui.screen === 'play' && app.querySelector('.phone')) ? (ui.screen === 'home' ? COLOURS[0] : COLOURS[state.turn]) : '#131217');
     keepAwake();
   }
 
