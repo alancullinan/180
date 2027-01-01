@@ -39,7 +39,54 @@
     ROUTES[n] = darts;
   });
   for (let n = 41; n <= 60; n++) ROUTES[n] = [String(n - 40), 'D20'];
+  ROUTES[41] = ['9', 'D16'];
   for (let n = 2; n <= 40; n += 2) ROUTES[n] = ['D' + n / 2];
+
+  // Every dart, with how awkward it is to aim at. Lower is better.
+  const ALL_DARTS = [];
+  const TREBLE_COST = { 20: 0, 19: 1, 18: 2, 17: 3, 16: 5, 15: 6, 14: 7 };
+  const DOUBLE_COST = { 20: 0, 16: 0, 18: 2, 12: 2, 10: 2, 8: 2, 4: 3, 14: 3, 6: 4, 2: 5 };
+  SINGLES.forEach((n) => {
+    ALL_DARTS.push({ t: String(n), v: n, cost: 1, last: 1 }, { t: 'T' + n, v: 3 * n, cost: TREBLE_COST[n] ?? 9, last: 5 },
+      { t: 'D' + n, v: 2 * n, cost: 10, last: DOUBLE_COST[n] ?? 7, out: true });
+  });
+  ALL_DARTS.push({ t: '25', v: 25, cost: 4, last: 4 }, { t: 'Bull', v: 50, cost: 9, last: 6, out: true });
+
+  /** Ways to finish n in three darts, best first. Each one starts on a different dart where possible,
+      so there is a choice of where to aim. Empty if it can't be done. */
+  const routeCache = {};
+  function routes(n, out, max = 3) {
+    const key = n + out;
+    if (routeCache[key]) return routeCache[key];
+    const double = out === 'double';
+    const found = [];
+    const lasts = ALL_DARTS.filter((d) => !double || d.out);
+    const add = (lead, last) => {
+      // Trebles first, then the bigger number, which is how people throw them
+      const order = lead.slice().sort((a, b) => (b.t[0] === 'T') - (a.t[0] === 'T') || b.v - a.v);
+      found.push({ darts: order.concat(last).map((d) => d.t),
+        cost: lead.reduce((t, d) => t + d.cost, 0) + (double && last.out ? last.last : last.last + (double ? 0 : last.out ? 4 : 0)) + lead.length * 6 });
+    };
+    lasts.forEach((last) => {
+      const left = n - last.v;
+      if (left === 0) add([], last);
+      if (left <= 0) return;
+      ALL_DARTS.forEach((a, i) => {
+        if (a.v === left) add([a], last);
+        for (let j = i; j < ALL_DARTS.length; j++) if (a.v + ALL_DARTS[j].v === left) add([a, ALL_DARTS[j]], last);
+      });
+    });
+    found.sort((a, b) => a.cost - b.cost);
+    const picked = [];
+    if (double && ROUTES[n]) picked.push(ROUTES[n]);
+    const same = (a, b) => a.slice().sort().join() === b.slice().sort().join();
+    const take = (ok) => found.forEach((f) => {
+      if (picked.length < max && !picked.some((p) => same(p, f.darts)) && ok(f.darts)) picked.push(f.darts);
+    });
+    take((d) => !picked.some((p) => p[0] === d[0]));
+    take(() => true);
+    return (routeCache[key] = picked);
+  }
 
   const x01 = {
     init(s, o) { s.players.forEach((p) => { p.score = o.start; p.last = null; p.hist = []; }); },
@@ -68,7 +115,7 @@
     },
     // Only speaks up when there is a finish on. Anything more is noise at the oche.
     coach(s, o) {
-      const route = o.out === 'double' && ROUTES[s.players[s.turn].score];
+      const route = routes(s.players[s.turn].score, o.out)[0];
       return route ? 'Finish: ' + route.join(', ') : '';
     },
   };
@@ -227,7 +274,7 @@
   const coach = (s, setup) => (s.over ? '' : RULES[setup.game].coach(s, setup.opts));
   const canFinish = (n, opts) => (opts.out === 'double' ? DOUBLE_FINISHES.has(n) : TOTALS.has(n));
 
-  const Engine = { start, apply, replay, coach, canFinish, ROUTES, TOTALS, DOUBLE_FINISHES, CRICKET, LIVES };
+  const Engine = { start, apply, replay, coach, canFinish, routes, ROUTES, TOTALS, DOUBLE_FINISHES, CRICKET, LIVES };
   if (typeof module !== 'undefined' && module.exports) module.exports = Engine;
   else root.Engine = Engine;
 })(typeof self !== 'undefined' ? self : this);

@@ -64,6 +64,7 @@ const saved = (game, n, log) => ({ players: names.slice(0, n).map((name, i) => (
   await tap(p, 'total', 180); await tap(p, 'digit', 4); await tap(p, 'digit', 1); await tap(p, 'enter');
   assert.deepEqual(await scores(p), ['121', '260']);
   assert.equal(await p.locator('.route').textContent(), 'Treble20Treble11Double14');
+  assert.equal(await p.locator('.alts span').count(), 2);
   await p.reload();
   assert.deepEqual(await scores(p), ['121', '260']);
   await tap(p, 'total', 121);
@@ -74,6 +75,10 @@ const saved = (game, n, log) => ({ players: names.slice(0, n).map((name, i) => (
   assert.match(await p.locator('.rival').textContent(), /1 won/);
   assert.equal(await p.locator('.hero .nm').textContent(), 'Away');
   assert.equal(await p.evaluate(() => Object.keys(localStorage).join()), '180:data');
+  const b = await open(SIZES.phone, { ...saved('x01', 2, []), current: { log: [T(180), T(180)], setup: { ...saved('x01', 2, []).current.setup, opts: { start: 301, out: 'any' } } } });
+  await tap(b, 'bust');
+  assert.match(await b.locator('.pop').textContent(), /Bust/);
+  assert.ok(await b.locator('.route').count(), 'the finish still shows after a rival busts, and when finishing on anything');
   step('501/301: score, resume after reload, win, undo to the start, rematch');
 
   await tap(p, 'go', 'home'); await tap(p, 'setup', 'shanghai');
@@ -107,15 +112,15 @@ const saved = (game, n, log) => ({ players: names.slice(0, n).map((name, i) => (
   const bad = [];
   if (part('layout')) {
   const jobs = [];
-  for (const [size, wh] of Object.entries(SIZES)) for (const game of Object.keys(OPTS)) for (const n of [2, 4, 8]) for (const mode of ['mid', 'start']) {
-    if (mode === 'mid' || game === 'killer') jobs.push([size, wh, game, n, mode]);
+  for (const [size, wh] of Object.entries(SIZES)) for (const game of Object.keys(OPTS)) for (const n of [2, 4, 8]) for (const mode of ['mid', 'start', 'finish']) {
+    if (mode === 'mid' || (mode === 'start' && game === 'killer') || (mode === 'finish' && game === 'x01')) jobs.push([size, wh, game, n, mode]);
   }
   await Promise.all([1, 2, 3, 4].map(async () => { for (let j; (j = jobs.shift());) {
     const [size, wh, game, n, mode] = j;
-    const pg = await open(wh, saved(game, n, mode === 'start' ? [] : LOGS[game]));
+    const pg = await open(wh, saved(game, n, mode === 'start' ? [] : mode === 'finish' ? Array(n * 2).fill(T(140)).concat(Array(n).fill(T(100))) : LOGS[game]));
     const found = await pg.evaluate(() => {
       const out = [], W = innerWidth, H = innerHeight;
-      document.querySelectorAll('.play button, .tile, .say, .rival, .turn').forEach((b) => {
+      document.querySelectorAll('.play button, .tile, .say, .rival, .turn, .route span, .alts span').forEach((b) => {
         const r = b.getBoundingClientRect(), t = b.textContent.trim().slice(0, 14);
         if (r.left < -.5 || r.top < -.5 || r.right > W + .5 || r.bottom > H + .5) out.push(`off screen: ${t}`);
         if (b.tagName === 'BUTTON' && (r.height < 32 || r.width < 40)) out.push(`too small: ${t} ${r.width | 0}x${r.height | 0}`);

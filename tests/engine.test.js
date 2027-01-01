@@ -20,6 +20,21 @@ test('checkout routes add up, end on a double, and cover every possible finish',
   assert.deepEqual(Object.keys(E.ROUTES).map(Number), [...E.DOUBLE_FINISHES].sort((a, b) => a - b));
   assert.deepEqual([169, 168, 166, 165, 163, 162, 159].filter((n) => E.DOUBLE_FINISHES.has(n)), []);
 });
+test('every possible finish has correct routes, and the rest have none', () => {
+  const val = (d) => (d === 'Bull' ? 50 : d[0] === 'T' ? 3 * d.slice(1) : d[0] === 'D' ? 2 * d.slice(1) : +d);
+  for (const out of ['double', 'any']) for (let n = 1; n <= 501; n++) {
+    const list = E.routes(n, out);
+    assert.equal(list.length > 0, E.canFinish(n, { out }), `${n} ${out}`);
+    for (const r of list) {
+      assert.ok(r.length <= 3 && r.reduce((t, d) => t + val(d), 0) === n, `${n} ${r}`);
+      if (out === 'double') assert.match(r.at(-1), /^(D\d+|Bull)$/);
+    }
+    assert.equal(new Set(list.map((r) => r.slice().sort().join())).size, list.length);
+    const su = setup('x01', 1, { start: n, out });
+    assert.equal(!!E.coach(E.start(su), su), list.length > 0);
+  }
+  assert.deepEqual(E.routes(121, 'double')[0], ['T20', 'T11', 'D14']);
+});
 test('impossible totals', () => {
   const bad = [...Array(181).keys()].filter((n) => !E.TOTALS.has(n));
   assert.deepEqual(bad, [163, 166, 169, 172, 173, 175, 176, 178, 179]);

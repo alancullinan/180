@@ -148,15 +148,21 @@
   // ---------- 501: the thrower fills the board, everyone else waits in a strip ----------
   const average = (p) => (p.hist.length ? (p.hist.reduce((t, v) => t + v, 0) / p.hist.length).toFixed(1) : '');
   const KIND = { T: 'Treble', D: 'Double' };
-  const chips = (route) => `<div class="route" aria-label="Finish: ${route.join(', ')}">${route.map((d) => (d === 'Bull' ? '<span class="B"><small>Finish on</small>Bull</span>'
-    : `<span class="${KIND[d[0]] ? d[0] : 'S'}"><small>${KIND[d[0]] || 'Single'}</small>${d.replace(/\D/, '')}</span>`)).join('')}</div>`;
-  const routeNow = () => data.coach && !state.over && setupNow().opts.out === 'double' && Engine.ROUTES[state.players[state.turn].score];
+  const dartName = (d) => (d === 'Bull' ? 'Bull' : `${KIND[d[0]] || 'Single'} ${d.replace(/\D/, '')}`);
+  /** The best finish as big tiles, with other ways to do it underneath. */
+  const finishes = ([best, ...others]) => `<div class="route" role="img" aria-label="Finish: ${best.map(dartName).join(', ')}">${best.map((d) => (d === 'Bull'
+    ? '<span>Bull</span>' : `<span><small>${KIND[d[0]] || 'Single'}</small>${d.replace(/\D/, '')}</span>`)).join('')}</div>${others.length
+    ? `<div class="alts">${others.map((r) => `<span role="img" aria-label="Or ${r.map(dartName).join(', ')}">${r.map((d) => `<i>${d}</i>`).join('')}</span>`).join('')}</div>` : ''}`;
+  const routesNow = () => (data.coach && !state.over ? Engine.routes(state.players[state.turn].score, setupNow().opts.out) : []);
 
   function heroLine(p) {
     const [c, text] = sayText();
-    if (c || ui.typed) return `<div class="msg ${c}">${esc(text)}</div>`;
+    // A bust is flashed up instead, so it never hides the next player's finish
+    if (c === 'err' || ui.typed) return `<div class="msg ${c}">${esc(text)}</div>`;
     if (state.over) return '<div class="msg">Checkout</div>';
-    if (routeNow()) return chips(routeNow());
+    if (routesNow().length) return finishes(routesNow());
+    const limit = setupNow().opts.out === 'double' ? 170 : 180;
+    if (data.coach && p.score <= limit) return `<div class="msg">No finish from ${p.score}</div>`;
     if (p.hist.length) return `<div class="hist">${p.hist.slice(-5).map((v) => `<span>${v}</span>`).join('')}</div>`;
     return '';
   }
@@ -169,7 +175,7 @@
       <section class="hero rays ${ui.turned ? 'turned' : ''}"><div class="head">${btn('go', 'Leave', { v: 'home', c: 'quiet' })}<strong>${setupNow().opts.start}</strong>${btn('rules', 'Rules', { v: 'x01', c: 'quiet' })}</div>
         <div class="who"><b class="nm">${esc(p.name)}</b><span>${sub}</span></div>
         <div class="big" data-i="${state.turn}" data-score="${p.score}">${bigNumber(state.over ? p.last : p.score)}</div>
-        <div class="slot say">${heroLine(p)}</div>
+        <div class="slot say ${!ui.err && !ui.typed && routesNow().length > 1 ? 'more' : ''}">${heroLine(p)}</div>
         ${ui.pop ? `<div class="pop ${ui.pop.v === 180 ? 'max' : ''}" style="--c:${COLOURS[ui.pop.i]}" aria-hidden="true">${ui.pop.v}</div>` : ''}</section>
       ${n > 1 ? `<div class="rivals" style="--cols:${n - 1 > 3 ? Math.ceil((n - 1) / 2) : n - 1}">${rivals.map((i) => {
         const q = state.players[i];
@@ -309,7 +315,8 @@
     const err = Engine.apply(state, action, setupNow());
     if (err) { ui.err = err; return; }
     ui.turned = true;
-    if (action.k === 'total' && action.v >= 100 && !state.over) ui.pop = { v: action.v, i: thrower };
+    if (state.game === 'x01' && !state.over && state.players[thrower].last === 'Bust') ui.pop = { v: 'Bust', i: thrower };
+    else if (action.k === 'total' && action.v >= 100 && !state.over) ui.pop = { v: action.v, i: thrower };
     data.current.log.push(action);
     save();
   }
