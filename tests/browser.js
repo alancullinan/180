@@ -47,6 +47,7 @@ const saved = (game, n, log) => ({ players: names.slice(0, n).map((name, i) => (
   };
   const tap = (p, act, v) => p.tap(`[data-act="${act}"]${v !== undefined ? `[data-v="${v}"]` : ''}`);
   const scores = (p) => p.$$eval('[data-score]', (l) => l.sort((a, b) => a.dataset.i - b.dataset.i).map((e) => e.dataset.score));
+  const score = async (p, n) => { for (const d of String(n)) await tap(p, 'digit', d); await tap(p, 'enter'); };
   const step = (t) => console.log('ok  ' + t);
 
   // ---- 1. Play through by tapping ----
@@ -61,17 +62,17 @@ const saved = (game, n, log) => ({ players: names.slice(0, n).map((name, i) => (
   await p.tap('.bench button'); assert.deepEqual(await order(), ['Home', 'Away']);
   step('setup: reorder, leave out and add players');
   await tap(p, 'start');
-  await tap(p, 'total', 180); await tap(p, 'digit', 4); await tap(p, 'digit', 1); await tap(p, 'enter');
+  await score(p, 180); await tap(p, 'digit', 4); await tap(p, 'digit', 1); await tap(p, 'enter');
   assert.deepEqual(await scores(p), ['121', '260']);
   assert.equal(await p.locator('.route').textContent(), 'Treble20Treble11Double14');
   assert.equal(await p.locator('.alts span').count(), 2);
   await p.reload();
   assert.deepEqual(await scores(p), ['121', '260']);
-  await tap(p, 'total', 121);
+  await score(p, 121);
   assert.match(await p.locator('.won h2').textContent(), /Home wins/);
   await tap(p, 'undo'); await tap(p, 'undo'); await tap(p, 'undo');
   assert.deepEqual(await scores(p), ['301', '301']);
-  await tap(p, 'total', 180); await tap(p, 'total', 0); await tap(p, 'total', 121); await tap(p, 'again');
+  await score(p, 180); await score(p, 0); await score(p, 121); await tap(p, 'again');
   assert.match(await p.locator('.rival').textContent(), /1 won/);
   assert.equal(await p.locator('.hero .nm').textContent(), 'Away');
   assert.equal(await p.evaluate(() => Object.keys(localStorage).join()), '180:data');
@@ -79,6 +80,8 @@ const saved = (game, n, log) => ({ players: names.slice(0, n).map((name, i) => (
   await tap(b, 'bust');
   assert.match(await b.locator('.pop').textContent(), /Bust/);
   assert.ok(await b.locator('.route').count(), 'the finish still shows after a rival busts, and when finishing on anything');
+  assert.equal(await b.locator('[data-act=enter]').textContent(), 'Finish121');
+  await tap(b, 'enter'); assert.match(await b.locator('.won h2').textContent(), /wins/);
   step('501/301: score, resume after reload, win, undo to the start, rematch');
 
   await tap(p, 'go', 'home'); await tap(p, 'setup', 'shanghai');
@@ -147,7 +150,7 @@ const saved = (game, n, log) => ({ players: names.slice(0, n).map((name, i) => (
     const x = (n, log) => saved('x01', n, log.map(T));
     for (const [k, d] of Object.entries({ start: x(2, []), mid: x(2, [140, 60, 100, 85, 45]), finish: x(2, [180, 60, 140, 100, 60, 45]), won: x(2, [180, 60, 140, 100, 60, 45]), four: x(4, []) })) {
       p = await open(SIZES.phone, d);
-      if (k === 'won') await tap(p, 'total', 121);
+      if (k === 'won') await score(p, 121);
       if (k === 'mid') { await tap(p, 'digit', 8); await tap(p, 'digit', 5); }
       if (k === 'four') await p.setViewportSize({ width: 402, height: 680 });
       await p.waitForTimeout(400); await p.screenshot({ path: `${SHOTS}/x-${k}.png` });
@@ -156,7 +159,7 @@ const saved = (game, n, log) => ({ players: names.slice(0, n).map((name, i) => (
     for (const o of ['ipad', 'ipadUp']) {
       p = await open(SIZES[o]); await p.screenshot({ path: `${SHOTS}/${o}-home.png` }); await tap(p, 'setup', 'x01'); await p.screenshot({ path: `${SHOTS}/${o}-setup.png` });
       p = await open(SIZES[o], x(2, [180, 60, 140, 100, 60, 45])); await p.screenshot({ path: `${SHOTS}/${o}-finish.png` });
-      await tap(p, 'total', 121); await p.waitForTimeout(400); await p.screenshot({ path: `${SHOTS}/${o}-won.png` });
+      await score(p, 121); await p.waitForTimeout(400); await p.screenshot({ path: `${SHOTS}/${o}-won.png` });
     }
     p = await open(SIZES.phone, saved('x01', 2, [T(180), T(1), T(180), T(1), T(141)])); await p.screenshot({ path: `${SHOTS}/resume.png` });
   }

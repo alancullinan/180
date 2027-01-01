@@ -14,7 +14,7 @@
       tips: ['Go past zero, or leave 1, and you are bust. Your score goes back to what it was.',
         'Leaving 32 or 40 gives you a good double to aim at.',
         'New to darts? Play 301 and finish on anything.'],
-      scoring: 'Type the total of your three darts and press Enter, or tap a common score.' },
+      scoring: 'Type the total of your three darts and press Enter. If you can finish, Enter turns into a one-tap Finish button.' },
     { id: 'cricket', name: 'Cricket', min: 1, best: '2 to 4 players', mins: 20, easy: false,
       aim: 'Close 15 to 20 and the bull before anyone else.',
       opts: [{ key: 'points', label: 'Points', def: 'on', choices: [['on', 'On'], ['off', 'Off, just close']] }],

@@ -1,6 +1,6 @@
 /* To release: bump the number here AND every ?v= in index.html.
    tests/static.test.js fails if they disagree. */
-const CACHE_NAME = '180-v5';
+const CACHE_NAME = '180-v6';
 const V = CACHE_NAME.split('-v')[1];
 const SHELL = './index.html';
 const PRECACHE = [SHELL, `./style.css?v=${V}`, `./engine.js?v=${V}`, `./games.js?v=${V}`, `./app.js?v=${V}`,

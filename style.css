@@ -87,12 +87,11 @@ input { background: var(--panel); border: 1px solid var(--line); border-radius: 
 
 .pad { display: grid; gap: 7px; }
 .pad button { min-height: clamp(44px, 7vh, 72px); padding: 0; font: 700 26px var(--num); }
-.quick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
-.quick button { background: transparent; border: 1px solid var(--line); font-size: 22px; }
 .keys { display: grid; grid-template-columns: repeat(3, 1fr) 1.25fr; gap: 7px; }
 .keys .enter { grid-area: 2 / 4 / 5 / 5; font-size: 24px; line-height: 1.15; }
 .keys .enter span { display: block; font-size: 44px; }
-.keys .small { font-size: 20px; }
+.keys button { min-height: clamp(64px, 10.6vh, 110px); font-size: 40px; border-radius: 13px; }
+.keys .small { font-size: 25px; }
 .bust { background: #6b2422; }
 
 .ctrl { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
@@ -195,7 +194,6 @@ input { background: var(--panel); border: 1px solid var(--line); border-radius: 
   .crowd .hist span { line-height: 34px; } .crowd .msg { font-size: 15px; line-height: 1.15; } .crowd .hero .who b { font-size: 24px; }
   .crowd .rivals .rival { min-height: 43px; padding-block: 1px; border-bottom-width: 3px; } .crowd .rivals .sc { font-size: 25px; } .crowd .pad { padding-top: 8px; }
 }
-.pad .fin { font-size: 20px; background: #fff; color: #16171b; border-color: #fff; line-height: 1; }
 .keys button { box-shadow: inset 0 1px rgb(255 255 255 / .09), 0 2px rgb(0 0 0 / .5); }
 .keys button:active { transform: translateY(1px); }
 
@@ -225,21 +223,21 @@ input { background: var(--panel); border: 1px solid var(--line); border-radius: 
   /* 501: score fills the left, the waiting players sit under it, and the keys use the full height */
   .play.x01 { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) clamp(300px, 38vw, 500px); gap: 0; }
   .x01 .hero { grid-area: 1 / 1; padding-right: 16px; } .x01 .rivals { grid-area: 2 / 1; }
-  .x01 .pad { grid-area: 1 / 2 / 3 / 3; align-self: stretch; grid-template-rows: 2fr 4fr; padding: calc(var(--top) + 12px) var(--right) var(--bottom) 12px; }
-  .x01 .pad .quick { grid-template-rows: repeat(2, minmax(0, 1fr)); } .x01 .pad .keys { grid-template-rows: repeat(4, minmax(0, 1fr)); }
+  .x01 .pad { grid-area: 1 / 2 / 3 / 3; align-self: stretch; grid-template-rows: minmax(0, 1fr); padding: calc(var(--top) + 12px) var(--right) var(--bottom) 12px; }
+  .x01 .pad .keys { grid-template-rows: repeat(4, minmax(0, 1fr)); }
   .x01 .won { grid-area: 1 / 2 / 3 / 3; align-self: stretch; align-content: center; padding: 24px var(--right) 24px 24px; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  .play { gap: 5px 12px; } .quick button, .keys button { min-height: 36px; font-size: 20px; } .pad, .quick, .keys { gap: 5px; }
+  .play { gap: 5px 12px; } .keys button { min-height: 56px; font-size: 34px; } .pad, .keys { gap: 5px; }
   .keys .enter span { font-size: 32px; } .x01 .pad { padding-top: calc(var(--top) + 6px); }
 }
 /* Anything iPad sized, either way up: type and targets to match the screen */
 @media (min-width: 700px) and (min-height: 600px) {
   .head { min-height: 56px; } .head button { font-size: 20px; min-width: 90px; min-height: 52px; } .head strong { font-size: 30px; }
   .say { font-size: clamp(24px, 3vh, 34px); min-height: 68px; }
-  .pad { gap: 10px; } .quick, .keys, .nums { gap: 10px; }
+  .pad { gap: 10px; } .keys, .nums { gap: 10px; }
   .pad button { font-size: clamp(32px, 4.4vh, 44px); min-height: clamp(56px, 6.6vh, 84px); border-radius: 14px; }
-  .quick button { font-size: clamp(26px, 3.6vh, 36px); } .pad .fin { font-size: 25px; } .keys .small { font-size: 28px; }
+  .keys button { min-height: clamp(84px, 9.9vh, 125px); font-size: clamp(46px, 6vh, 68px); } .keys .small { font-size: 34px; }
   .keys .enter { font-size: 34px; } .keys .enter span { font-size: 72px; }
   .ctrl button { min-height: clamp(96px, 13vh, 130px); font-size: 34px; } .ctrl .go small { font-size: 22px; }
   .four button { font-size: 40px; min-height: clamp(104px, 13vh, 150px); } .four small { font-size: 24px; } .darts span { font-size: 21px; line-height: 46px; }

@@ -184,14 +184,16 @@
       ${state.over ? wonPanel() : x01Pad()}</div>`;
   }
 
+  /** With nothing typed and a finish on, Enter becomes a one-tap finish. */
+  const finishNow = () => {
+    const left = state.players[state.turn].score;
+    return !ui.typed && Engine.canFinish(left, setupNow().opts) ? left : 0;
+  };
   function x01Pad() {
-    const left = state.players[state.turn].score, opts = setupNow().opts;
-    const fin = left <= 180 && Engine.canFinish(left, opts);
-    const quick = [0, 26, 41, 45, 60, 81, 85, 100, 140].map((v) => btn('total', v, { v, a: `Score ${v}`, off: v > left }));
-    quick.push(fin ? btn('total', `Finish ${left}`, { v: left, c: 'fin' }) : btn('total', 180, { v: 180, a: 'Score 180', off: left < 180 }));
     const d = (v) => btn('digit', v, { v });
-    return `<div class="pad"><div class="quick">${quick.join('')}</div><div class="keys">
-      ${d(1)}${d(2)}${d(3)}${btn('del', '⌫', { a: 'Delete digit' })}${d(4)}${d(5)}${d(6)}${btn('enter', ui.typed ? `<span>${ui.typed}</span>Enter` : 'Enter', { c: 'go enter' })}
+    const fin = finishNow();
+    const enter = ui.typed ? `<span>${ui.typed}</span>Enter` : fin ? `Finish<span>${fin}</span>` : 'Enter';
+    return `<div class="pad"><div class="keys">${d(1)}${d(2)}${d(3)}${btn('del', '⌫', { a: 'Delete digit' })}${d(4)}${d(5)}${d(6)}${btn('enter', enter, { c: 'go enter' })}
       ${d(7)}${d(8)}${d(9)}${btn('undo', 'Undo', { c: 'small', off: !data.current.log.length })}${d(0)}${btn('bust', 'Bust', { c: 'small bust' })}</div></div>`;
   }
 
@@ -375,8 +377,10 @@
       if (Number(t) > 180) ui.err = 'The most you can score is 180'; else ui.typed = t;
     },
     del() { ui.typed = ui.typed.slice(0, -1); },
-    enter() { if (ui.typed) send({ k: 'total', v: Number(ui.typed) }); else ui.err = 'Type your score first. For no score, tap 0'; },
-    total(v) { send({ k: 'total', v: Number(v) }); },
+    enter() {
+      const v = ui.typed ? Number(ui.typed) : finishNow();
+      if (ui.typed || v) send({ k: 'total', v }); else ui.err = 'Type your score first. For no score, type 0';
+    },
     bust() { send({ k: 'bust' }); },
     hit(v) { send({ k: 'hit', n: Number(v) }); },
     target(v) { send({ k: 'hit', i: Number(v) }); },
